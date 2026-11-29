@@ -83,7 +83,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({C,A,O,AI,F,AS,N,QA}
 const topics=x=>x.w.map((i,k)=>x.tp?x.tp[k]:(C[x.c].qs[i]||{}).topic).filter(Boolean);
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.C&&d.C.length)apply(d)}catch(e){}
 const T={student:[['material','Material'],['ask','Ask the AI'],['practice','Practice'],['progress','Progress'],['assign','Assignments'],['upd','Updates'],['feedback','Feedback']],professor:[['analytics','Analytics'],['students','Students'],['materials','Course material'],['assign','Assignments'],['qa','Questions'],['feedback','Student feedback']]};
-let S={r:'student',tab:'material',ch:0,hl:-1,chat:[],qz:null,res:null,x:{},msg:'',focus:0,tour:-1};
+let S={r:'student',tab:'material',ch:0,hl:-1,chat:[],qz:null,res:null,x:{},msg:'',focus:0};
 const opn=i=>{S.ch=i;S.hl=-1;C[i].s=C[i].v;O[i]=(O[i]||0)+1};
 const stem=s=>new Set((s.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!/^(what|that|this|with|from|does|have|which|about|their|when|will|into|than|they|your|each|makes|should|would|could|there|were)$/.test(w)).map(w=>w.slice(0,6)));
 function pick(q,ids=C.map((_,i)=>i)){const Q=stem(q);let b={n:0,c:ids[0],i:0};ids.forEach(c=>sents(C[c].b).forEach((s,i)=>{let n=0;stem(s).forEach(w=>Q.has(w)&&n++);if(n>b.n)b={n,c,i}}));return b}
@@ -121,15 +121,6 @@ function digest(){const wr={};A.forEach(x=>topics(x).forEach(t=>wr[t]=(wr[t]||0)
 function fbk(d){const t=Object.entries(d.topicsMissed).sort((a,b)=>b[1]-a[1]),w=d.chapters.filter(c=>c.averagePercent!=null).sort((a,b)=>a.averagePercent-b.averagePercent)[0],u=d.chapters.filter(c=>!c.attempts).map(c=>c.chapter);
  return 'Summary\n'+d.attempts+' practice attempts so far.'+(w?' Lowest average: '+w.chapter+' ('+w.averagePercent+'%).':'')+'\n\nWhere students struggled\n'+(t.length?t.slice(0,3).map(([k,n])=>k+' (missed '+n+(n==1?' time':' times')+')').join(', ')+'.':'No wrong answers yet.')+'\n\nSuggested next steps\n'+(t.length?'Review '+t[0][0]+' in class. ':'')+(u.length?'Encourage practice on '+u.join(', ')+'. ':'')+(d.chapters.some(c=>c.feedbackItems)?'Read the waiting student feedback.':'')}
 
-const TOUR=[
-{t:'What this is',d:'A study platform for a course. Professors upload the material. Students read it, ask the AI, practice and get scored. The results flow back, so professors see where students get stuck.',r:'student',tab:'material'},
-{t:'Students read and ask',d:'Students open a chapter and ask the AI questions. It answers from that material only.',r:'student',tab:'ask'},
-{t:'Practice and get scored',d:'Students practice a chapter, ask for hints and get a score. Wrong answers point back to the exact part to re-read.',r:'student',tab:'practice'},
-{t:'Professors see the picture',d:'Every attempt feeds the analytics and the topic heat map, so professors see which topics students miss.',r:'professor',tab:'analytics'},
-{t:'Feedback improves the course',d:'Student feedback becomes a suggested chapter update. Publishing it tells students the material changed.',r:'professor',tab:'feedback'}];
-
-function vTour(){const k=S.tour,s=TOUR[k];return `<div role="dialog" aria-label="Tour" class="card" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.25)"><p class="note" style="margin:0">Step ${k+1} of ${TOUR.length}</p><h3>${esc(s.t)}</h3><p style="margin:0 0 12px">${esc(s.d)}</p>${k?'<button class="btn ghost" data-a="tback">Back</button>':''}<button class="btn" data-a="tnext">${k<TOUR.length-1?'Next':'Finish'}</button><button class="btn ghost" data-a="tend">Skip tour</button></div>`}
-
 function cands(){const M=A.filter(x=>x.me),out=[],wk={};
  AS.map((a,i)=>({a,i})).filter(x=>!x.a.sub).sort((x,y)=>(x.a.due||'9')<(y.a.due||'9')?-1:1).forEach(({a,i})=>out.push({id:'a'+i,t:'Submit the assignment “'+a.t+'”',tab:'assign',why:a.due?dl(a)+'.':'It is open and your professor reads your answer.'}));
  M.forEach(x=>topics(x).forEach(t=>{const k=x.c+'|'+t;wk[k]=(wk[k]||0)+1}));
@@ -162,10 +153,6 @@ function vMyQ(){const L=QA.filter(x=>!x.u).reverse();return L.length?`<div class
 function vPQA(){const w=QA.map((x,i)=>({x,i})),pend=w.filter(o=>!o.x.a).reverse(),done=w.filter(o=>o.x.a).reverse();
  const card=({x,i})=>`<div class="card" style="margin-bottom:14px"><b>${esc(x.q)}</b><p class="note" style="margin:4px 0 8px">From ${esc(x.u||'the demo student')}${x.c>=0&&C[x.c]?', about '+esc(C[x.c].t):''}</p>${x.a?`<p>${esc(x.a)}</p>`:`<label>Your answer<textarea id="qa${i}" rows="3">${esc((S.qd||{})[i]||'')}</textarea></label><button class="btn" data-a="qans" data-v="${i}">Send answer</button><button class="btn ghost" data-a="qdraft" data-v="${i}" ${S.busy?'disabled':''}>Suggest an answer</button>`}</div>`;
  return `<h2>Student questions</h2>${pend.map(card).join('')||'<div class="card"><p>No questions waiting. Students can send one from the Ask the AI tab.</p></div>'}${done.length?'<h3 style="margin-top:22px">Answered</h3>'+done.map(card).join(''):''}`}
-
-const UC=[['View Course Material','Student','student','material',1],['Ask AI a Question','Student','student','ask',1],['Practice and Get Scored','Student','student','practice',1],['Give Feedback','Student','student','feedback',1],['Upload Course Material','Professor','professor','materials',1],['Generate Quiz or Assignment','Professor','professor','assign',1,'Quizzes are under Course material. Assignments are under Assignments.'],['Summarize Chapter','Professor','professor','materials',1],['Review Student Feedback','Professor','professor','feedback',1],['View Student Analytics','Professor','professor','analytics',1],['Study plan and progress','Student','student','progress',0],['Assignments with due dates and feedback','Student','student','assign',0],['Updates and reminders','Student','student','upd',0],['Send a question to the professor','Student','student','ask',0],['Answer student questions','Professor','professor','qa',0],['Class report','Professor','professor','analytics',0]];
-function vUC(){const row=(u,i)=>`<div class="q" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><b>${esc(u[0])}</b> <span class="note">${u[1]}, ${esc((T[u[2]].find(t=>t[0]==u[3])||[])[1]||'')} tab</span>${u[5]?`<br><span class="note">${esc(u[5])}</span>`:''}</span><button class="btn ghost" data-a="ucgo" data-v="${i}">Show me</button></div>`;
- return `<div class="card" style="margin-bottom:18px"><h2>Use cases in this demo</h2><p class="note">From your use case diagram, with where each one lives in the demo.</p>${UC.map((u,i)=>u[4]?row(u,i):'').join('')}<h3 style="margin-top:18px">Also in the demo, not in your use case diagram yet</h3>${UC.map((u,i)=>u[4]?'':row(u,i)).join('')}<button class="btn ghost" data-a="ucs" style="margin-top:12px">Close</button></div>`}
 
 const V={student:{material:vMat,ask:vAsk,practice:vPra,progress:vProg,assign:vAsg,upd:vUpd,feedback:vFb},professor:{analytics:vAna,students:vStu,materials:vMats,assign:vPAs,qa:vPQA,feedback:vPFb}};
 const $=id=>document.getElementById(id);
@@ -226,14 +213,7 @@ mark:i=>{const a=AS[i],c=C[a.c]||{b:''};
  .then(r=>{if(!r||!r.comment)throw 0;const m=Math.round(+r.mark);if(!(m>=0&&m<=10))throw 0;a.d={m,c:String(r.comment)}}).catch(e=>{lost(e);fb()}).finally(()=>{S.busy=0;render()})},
 mrel:i=>{const a=AS[i],m=Math.max(0,Math.min(10,Math.round(+$('mk'+i).value))),c=$('mc'+i).value.trim();if(!c||isNaN(m))return;a.rel={m,c};delete a.d;note('Feedback on your assignment: '+a.t,'assign',i);S.msg='Feedback released to the student.'},
 mdis:i=>{delete AS[i].d},
-tgo:k=>{S.tour=+k;const s=TOUR[+k];S.r=s.r;S.tab=s.tab;S.cfg=0},
-tnext:()=>{if(S.tour<TOUR.length-1)act.tgo(S.tour+1);else act.tend()},
-tback:()=>{act.tgo(S.tour-1)},
-tend:()=>{S.tour=-1;try{localStorage.setItem('studyplatform.tour','1')}catch(e){}S.r='student';S.tab='material'},
-tour:()=>{act.tgo(0)},
 rgo:()=>{S.tab='assign'},
-ucs:()=>{S.uc=!S.uc},
-ucgo:i=>{const u=UC[+i];S.r=u[2];S.tab=u[3];S.uc=0},
 qsend:()=>{const m=[...S.chat].reverse().find(x=>x.me);if(!m)return;if(QA.some(x=>!x.u&&x.q==m.raw&&!x.a)){S.msg='That question is already waiting for your professor.';return}const p=pick(m.raw);QA.push({q:m.raw,c:p.n>=1?p.c:-1,a:'',at:Date.now()});S.msg='Sent to your professor. You will see the answer in Updates.'},
 qans:i=>{const v=$('qa'+i).value.trim();if(!v)return;QA[i].a=v;if(S.qd)delete S.qd[i];if(!QA[i].u)note('Your professor answered: '+QA[i].q,'qa',i);S.msg='Answer sent.'},
 qdraft:i=>{S.qd=S.qd||{};const x=QA[i],c=C[x.c],fb=()=>{const p=pick(x.q);S.qd[i]=p.n>=1?sents(C[p.c].b)[p.i].trim():''};
@@ -275,11 +255,11 @@ pub:i=>{const v=$('b'+i).value.trim();if(v&&v!=C[i].b){C[i].b=v;C[i].v++;note('C
 add:()=>{const t=$('nt').value.trim(),b=$('nb').value.trim();if(!t||!b)return;const k=C.length%3,o=C.slice(0,2).map(x=>x.t);o.splice(k,0,t);
  C.push({t,b,v:1,s:0,qs:[{q:'Which topic does this chapter cover?',o,a:k,topic:t}]});$('nt').value='';$('nb').value='';note('New chapter: '+t,'ch',C.length-1);S.msg='Chapter added. Students see it with a New tag.'}
 };
-const NAV=/^(tab|role|ch|goto|ucs|ucgo|pgo|nopen|rgo|tgo|tnext|tback|tend|tour|start|done|cfg|cclose)$/;
+const NAV=/^(tab|role|ch|goto|pgo|nopen|rgo|start|done|cfg|cclose)$/;
 function render(){
 const y=window.scrollY,ae=document.activeElement,fk=ae&&ae.id?'#'+ae.id:ae&&ae.dataset&&ae.dataset.a?'[data-a="'+ae.dataset.a+'"]'+(ae.dataset.v!=null?'[data-v="'+ae.dataset.v+'"]':''):'',keep={},msgNow=!!S.msg;
 document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]').forEach(e=>{if(e.type=='file')return;const dif=e.tagName=='SELECT'?e.selectedIndex!=Math.max(0,[...e.options].findIndex(o=>o.defaultSelected)):e.value!==e.defaultValue;if(dif)keep[e.id]=e.value});
-$('app').innerHTML=`<div class="wrap">${S.busy?'<div class="work" role="status" aria-label="Working"></div>':''}<header><div><h1>Study Platform</h1><p>BCS 305 Software Architecture</p><p style="margin-top:4px">Professors upload the material. Students read, ask and practice. Results show professors where students get stuck.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" data-a="tour" style="margin:0">Tour</button><button class="btn ghost" data-a="ucs" style="margin:0">Use cases</button><div class="seg" role="group" aria-label="Role">${['student','professor'].map(r=>`<button data-a="role" data-v="${r}" aria-pressed="${S.r==r}">${r=='student'?'Student':'Professor'}</button>`).join('')}</div></div></header><nav aria-label="Sections">${T[S.r].map(([k,l])=>`<button data-a="tab" data-v="${k}" ${S.tab==k?'aria-current="true"':''}>${l}${k=='assign'&&S.r=='student'&&AS.some(a=>!a.sub)?'<span class="tag">'+AS.filter(a=>!a.sub).length+'</span>':''}${k=='upd'&&N.filter(n=>!n.r).length+rem().length?'<span class="tag">'+(N.filter(n=>!n.r).length+rem().length)+'</span>':''}${k=='qa'&&QA.some(x=>!x.a)?'<span class="tag">'+QA.filter(x=>!x.a).length+'</span>':''}</button>`).join('')}</nav>${S.msg?`<p class="card ok" role="status">${esc(S.msg)}</p>`:''}${S.uc?vUC():''}${S.cfg&&!CL?vCfg():''}${V[S.r][S.tab]()}<p class="note" style="margin-top:24px">${S.se?'Could not save, browser storage may be full. ':'Saved in this browser only. '}<button class="btn ghost" data-a="reset">${S.rs?'Click again to reset':'Reset demo data'}</button>${CL?'':`<button class="btn ghost" data-a="cfg">AI settings: ${SM&&CF.p&&CF.p!='off'?esc(PRE[CF.p].n):'off'}</button>`}</p>${S.tour>=0?vTour()+'<div style="height:210px"></div>':''}</div>`;
+$('app').innerHTML=`<div class="wrap">${S.busy?'<div class="work" role="status" aria-label="Working"></div>':''}<header><div><h1>Study Platform</h1><p>BCS 305 Software Architecture</p><p style="margin-top:4px">Professors upload the material. Students read, ask and practice. Results show professors where students get stuck.</p></div><div class="seg" role="group" aria-label="Role">${['student','professor'].map(r=>`<button data-a="role" data-v="${r}" aria-pressed="${S.r==r}">${r=='student'?'Student':'Professor'}</button>`).join('')}</div></header><nav aria-label="Sections">${T[S.r].map(([k,l])=>`<button data-a="tab" data-v="${k}" ${S.tab==k?'aria-current="true"':''}>${l}${k=='assign'&&S.r=='student'&&AS.some(a=>!a.sub)?'<span class="tag">'+AS.filter(a=>!a.sub).length+'</span>':''}${k=='upd'&&N.filter(n=>!n.r).length+rem().length?'<span class="tag">'+(N.filter(n=>!n.r).length+rem().length)+'</span>':''}${k=='qa'&&QA.some(x=>!x.a)?'<span class="tag">'+QA.filter(x=>!x.a).length+'</span>':''}</button>`).join('')}</nav>${S.msg?`<p class="card ok" role="status">${esc(S.msg)}</p>`:''}${S.cfg&&!CL?vCfg():''}${V[S.r][S.tab]()}<p class="note" style="margin-top:24px">${S.se?'Could not save, browser storage may be full. ':'Saved in this browser only. '}<button class="btn ghost" data-a="reset">${S.rs?'Click again to reset':'Reset demo data'}</button>${CL?'':`<button class="btn ghost" data-a="cfg">AI settings: ${SM&&CF.p&&CF.p!='off'?esc(PRE[CF.p].n):'off'}</button>`}</p></div>`;
 Object.entries(keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v});
 if(fk&&!S.focus){const n=document.querySelector(fk);if(n)n.focus({preventScroll:true})}
 window.scrollTo(0,S.top||msgNow?0:y);S.top=0;
@@ -296,7 +276,7 @@ document.addEventListener('change',async e=>{if(e.target.id!='nf')return;const f
   st.textContent='Loaded '+f.name+(cut?' (first 20,000 characters)':'')+'. Check the text, then add the chapter.'}
  catch(x){st.textContent=x==1?'Slide import is not available here. Upload a .txt or .md file instead.':x==2?'No text found in that file.':'Could not read that file.'}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='qi'){act.ask();render()}});
-opn(0);try{if(!localStorage.getItem('studyplatform.tour'))act.tgo(0)}catch(e){act.tgo(0)}render();
+opn(0);render();
 </script>
 </body>
 </html>
